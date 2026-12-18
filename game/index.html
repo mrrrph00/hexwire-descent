@@ -130,7 +130,7 @@
   <div class="brand">✦ Hexwire <b>Descent</b></div><div class="spacer"></div>
   <span class="chip" id="hudHp">❤️ 72/72</span>
   <span class="chip" id="hudGold">🪙 0</span>
-  <span class="chip" id="hudDeck">🃏 10</span>
+  <button class="chip" id="hudDeck" title="View deck">🃏 10</button>
   <span class="chip" id="hudFloor">Floor –</span>
 </header>
 <div class="relics" id="relicBar"></div>
@@ -224,6 +224,11 @@
   <p><button class="ghost" id="leaveShopBtn">Leave shop</button></p>
 </div></section>
 
+<section class="screen" id="scrDeck" hidden><div class="panel center">
+  <h2>Your deck</h2><div class="choices" id="deckCards"></div>
+  <p><button class="ghost" id="closeDeckBtn">Back</button></p>
+</div></section>
+
 <!-- END -->
 <section class="screen" id="scrEnd" hidden><div class="panel center">
   <div style="font-size:64px" id="endFace">🏆</div>
@@ -283,7 +288,7 @@ const ELITES = {
   crimson:{n:"Crimson Compiler",face:"👹",hp:72,moves:[{t:"buff",str:2},{t:"atk",v:12},{t:"atk",v:7,hits:2},{t:"debuff",vuln:1}]},
   matriarch:{n:"Hollow Matriarch",face:"🕷️",hp:80,moves:[{t:"atk",v:10},{t:"block",v:14},{t:"atk",v:16},{t:"debuff",weak:2}]},
 };
-const BOSS = {n:"The Root Administrator",face:"👑",hp:150,
+const BOSS = {n:"The Root Administrator",face:"👑",hp:140,
   moves:[{t:"atk",v:14},{t:"debuff",vuln:1,weak:1},{t:"atk",v:9,hits:2},{t:"buff",str:2},{t:"atk",v:20},{t:"block",v:16}]};
 const RELICS = {
   heart:  {n:"Backup Heart",icon:"❤️",t:"+12 max HP, heal 12"},
@@ -339,7 +344,7 @@ function reachable(){
   if(!run.node)return run.map[0];
   return run.node.next.map(j=>run.map[run.node.floor][j]);
 }
-function show(id){["scrTitle","scrMap","scrBattle","scrReward","scrRest","scrShop","scrEnd"]
+function show(id){["scrTitle","scrMap","scrBattle","scrReward","scrRest","scrShop","scrDeck","scrEnd"]
   .forEach(s=>$(s).hidden=s!==id);window.scrollTo(0,0)}
 function renderHud(){
   $("hudHp").textContent="❤️ "+run.hp+"/"+run.maxHp;
@@ -517,7 +522,7 @@ function playCard(i){
 }
 function intentText(){
   const E=battle.E,m=E.moves[E.moveIdx%E.moves.length];
-  if(m.t==="atk"){let v=m.v+E.str;if(E.weak>0)v=Math.floor(v*0.75);
+  if(m.t==="atk"){let v=m.v+E.str;if(E.weak>0)v=Math.floor(v*0.75);if(battle.P.vuln>0)v=Math.floor(v*1.5);
     return "⚔️ "+v+((m.hits||1)>1?"×"+m.hits:"")}
   if(m.t==="buff")return "💪 Buff";
   if(m.t==="debuff")return "🌀 Debuff";
@@ -670,6 +675,16 @@ function renderShop(){
     b.onclick=()=>{run.gold-=150;gainRelic(r);renderHud();renderShop()};
     row.appendChild(b);box.appendChild(row);
   }
+  const rm=document.createElement("div");rm.className="shopItem";
+  rm.innerHTML="<span>✂️ <b>Card removal</b> — delete one card from your deck</span>";
+  const rb=document.createElement("button");rb.className="ghost";rb.textContent="Remove 🪙75";
+  rb.disabled=run.gold<75||run.deck.length<=5;
+  rb.onclick=()=>{const box=$("shopItems");box.innerHTML="<p class=lede>Pick a card to delete:</p>";
+    const wrap=document.createElement("div");wrap.className="choices";
+    run.deck.forEach((inst,i)=>wrap.appendChild(cardEl(inst,()=>{
+      run.gold-=75;run.deck.splice(i,1);renderHud();renderShop()})));
+    box.appendChild(wrap)};
+  rm.appendChild(rb);box.appendChild(rm);
   const row=document.createElement("div");row.className="shopItem";
   row.innerHTML="<span>🩹 <b>Patch job</b> — heal 25 HP</span>";
   const b=document.createElement("button");b.className="ghost";b.textContent="Buy 🪙40";
@@ -696,6 +711,15 @@ function endRun(win){
     " · Deck: "+run.deck.length+" cards · Relics: "+run.relics.length+" · Gold: "+run.gold;
   show("scrEnd");
 }
+let deckReturn="scrTitle";
+$("hudDeck").onclick=()=>{if(!run)return;
+  deckReturn=["scrTitle","scrMap","scrBattle","scrReward","scrRest","scrShop","scrEnd"]
+    .find(id=>!$(id).hidden)||"scrMap";
+  const box=$("deckCards");box.innerHTML="";
+  run.deck.slice().sort((a,b)=>CARDS[a.id].cost-CARDS[b.id].cost)
+    .forEach(inst=>box.appendChild(cardEl(inst,null)));
+  show("scrDeck")};
+$("closeDeckBtn").onclick=()=>show(deckReturn);
 $("startBtn").onclick=newRun;
 $("againBtn").onclick=newRun;
 $("endBtn").onclick=endTurn;
