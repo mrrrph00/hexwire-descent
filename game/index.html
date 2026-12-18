@@ -754,5 +754,12 @@ if(shot){
   }
   if(shot==="reward"){run.floor=6;run.gold=132;run.relics=["battery"];
     battle={kind:"elite"};renderHud();openReward(69)}
+  if(shot==="win"||shot==="loss"){
+    run.floor=shot==="win"?10:8;run.kills=shot==="win"?9:6;run.gold=shot==="win"?187:94;
+    run.relics=["battery","siphon","fist"];
+    run.deck.push({id:"cascade",up:true},{id:"nova",up:false},{id:"aegis",up:false},
+      {id:"surge",up:true},{id:"harvest",up:false});
+    run.hp=shot==="win"?23:0;renderHud();endRun(shot==="win");
+  }
 }
 </script></body></html>
